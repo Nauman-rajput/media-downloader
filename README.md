@@ -22,6 +22,12 @@
 
 Media Downloader is a self-hosted web interface for `yt-dlp` and `FFmpeg`, built with vanilla HTML, CSS, and JavaScript on a built-in-only Node.js 22+ server (`npm install` is not required). Inspect formats before downloading, queue multiple downloads concurrently with live Server-Sent Events progress, and browse or stream your downloaded library right in the browser.
 
+## Screenshots
+
+### Inspecting & Downloading a Video
+
+![Media Downloader inspecting available streams and downloading a video with live progress](docs/screenshots/downloader-downloading.png)
+
 ## Features
 
 - **Inspect before downloading** — preview video title, thumbnail, channel, duration, available subtitles, exact format IDs, resolutions (`2160p` down to `144p`), and playlist entries before starting.
