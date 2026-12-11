@@ -1,0 +1,10 @@
+.git
+ffmpeg
+tests
+Videos
+downloads
+*.bat
+*.sh
+*.md
+config*.json
+download-history.json

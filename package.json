@@ -1,0 +1,27 @@
+{
+  "name": "media-downloader",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Self-hosted web UI for yt-dlp and FFmpeg video and audio downloads.",
+  "license": "MIT",
+  "keywords": [
+    "youtube-downloader",
+    "yt-dlp",
+    "ffmpeg",
+    "media-downloader",
+    "self-hosted",
+    "nodejs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nauman-rajput/media-downloader.git"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

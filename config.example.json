@@ -1,0 +1,11 @@
+{
+  "downloadFolder": "./Videos",
+  "toolsFolder": "./ffmpeg",
+  "port": 8020,
+  "logRequests": true,
+  "lanAccess": false,
+  "lanPin": "",
+  "maxConcurrentDownloads": 2,
+  "defaultContainer": "mkv",
+  "defaultQuality": "best"
+}

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1018">
+  <title>YouTube Downloader</title>
+  <link rel="icon" href="./logo.jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" href="./logo.jpg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="ambient-scene" aria-hidden="true">
+    <div class="ambient-orb orb-left"></div>
+    <div class="ambient-orb orb-center"></div>
+    <div class="ambient-orb orb-right"></div>
+  </div>
+
+  <main>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="YouTube Downloader home">
+        <span class="brand-mark" aria-hidden="true">
+          <img class="brand-logo" src="./logo.jpg" alt="">
+        </span>
+        <span class="brand-name">YOUTUBE DOWNLOADER<small>YT-DLP &amp; FFMPEG WEB UI</small></span>
+      </a>
+      <div class="header-actions">
+        <button id="toolStatusPill" class="status-pill" type="button" title="Check yt-dlp and FFmpeg status">
+          <span class="status-dot"></span>
+          <span id="toolStatusText">Checking tools…</span>
+        </button>
+        <button id="openFolderBtn" class="button secondary small-button" type="button" title="Open downloads folder">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          <span class="hide-sm">Folder</span>
+        </button>
+        <button id="settingsBtn" class="icon-button" type="button" aria-label="Downloader settings" title="Downloader settings">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="themeBtn" class="icon-button" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="composer-card" aria-label="New download">
+      <form id="downloadForm" class="url-row">
+        <span class="url-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </span>
+        <input id="urlInput" type="text" inputmode="url" placeholder="Paste YouTube or video URL here..." aria-label="Video URL" autocomplete="off" spellcheck="false" required>
+        <button id="pasteBtn" class="button secondary" type="button" title="Paste URL from clipboard">Paste</button>
+        <button id="inspectBtn" class="button secondary" type="button" title="Preview title, thumbnail, and available formats">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span>Inspect</span>
+        </button>
+        <button id="downloadBtn" class="button primary" type="submit">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+          <span>Download</span>
+        </button>
+      </form>
+
+      <div class="options-bar">
+        <div class="segmented" role="group" aria-label="Download mode">
+          <button id="modeVideoBtn" class="seg-btn active" type="button" data-mode="video">Video</button>
+          <button id="modeAudioBtn" class="seg-btn" type="button" data-mode="audio">Audio Only</button>
+        </div>
+
+        <label class="field-inline" id="qualityGroup">
+          <span>Quality</span>
+          <select id="qualitySelect" aria-label="Video quality">
+            <option value="best">Best Available</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="1440">1440p (2K)</option>
+            <option value="1080">1080p (Full HD)</option>
+            <option value="720">720p (HD)</option>
+            <option value="480">480p</option>
+            <option value="360">360p</option>
+          </select>
+        </label>
+
+        <label class="field-inline">
+          <span>Format</span>
+          <select id="containerSelect" aria-label="Output format"></select>
+        </label>
+
+        <label class="chip-toggle" id="subtitlesChip">
+          <input id="subtitlesCheck" type="checkbox">
+          <span>Subtitles</span>
+        </label>
+
+        <label class="chip-toggle">
+          <input id="saveThumbCheck" type="checkbox" checked>
+          <span>Save Thumbnail</span>
+        </label>
+
+        <label class="chip-toggle">
+          <input id="thumbCheck" type="checkbox">
+          <span>Embed Cover</span>
+        </label>
+
+        <label class="chip-toggle">
+          <input id="playlistCheck" type="checkbox">
+          <span>Playlist</span>
+        </label>
+
+        <button id="advancedToggle" class="button secondary small-button" type="button" aria-expanded="false">
+          Options
+        </button>
+      </div>
+
+      <div id="advancedRow" class="advanced-row" hidden>
+        <label class="field-stack">
+          <span>Subfolder (inside save folder)</span>
+          <input id="subfolderInput" type="text" placeholder="e.g. Lectures or Music" autocomplete="off">
+        </label>
+        <label class="field-stack">
+          <span>Custom filename (optional)</span>
+          <input id="filenameInput" type="text" placeholder="Leave blank for video title" autocomplete="off">
+        </label>
+        <label class="field-stack" id="playlistItemsGroup" hidden>
+          <span>Playlist items (optional)</span>
+          <input id="playlistItemsInput" type="text" placeholder="e.g. 1-5, 8" autocomplete="off">
+        </label>
+      </div>
+
+      <p id="savePathHint" class="save-hint">Saving to: <code id="saveFolderDisplay">...</code></p>
+    </section>
+
+    <section id="previewCard" class="preview-card" hidden aria-label="Inspected video details">
+      <div class="preview-header">
+        <div class="preview-thumb-wrap">
+          <img id="previewThumb" alt="" loading="lazy">
+          <span id="previewDuration" class="duration-badge" hidden></span>
+        </div>
+        <div class="preview-meta">
+          <div class="preview-badges">
+            <span id="previewExtractor" class="badge"></span>
+            <span id="previewTypeBadge" class="badge gold" hidden></span>
+          </div>
+          <h2 id="previewTitle"></h2>
+          <p id="previewUploader" class="muted-text"></p>
+          <p id="previewSubsInfo" class="muted-text small-text" hidden></p>
+          <div class="preview-actions">
+            <button id="downloadInspectedBtn" class="button primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+              <span>Start Download</span>
+            </button>
+            <button id="dismissPreviewBtn" class="button secondary" type="button">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="qualityGridWrap" class="quality-grid-wrap" hidden>
+        <span class="sub-label">Available streams (click to select)</span>
+        <div id="qualityGrid" class="quality-grid"></div>
+      </div>
+
+      <div id="playlistWrap" class="playlist-wrap" hidden>
+        <span class="sub-label">Playlist preview</span>
+        <ol id="playlistEntries" class="playlist-entries"></ol>
+      </div>
+    </section>
+
+    <section class="panel-section" aria-label="Download queue">
+      <div class="section-heading">
+        <div class="heading-left">
+          <h2>Downloads</h2>
+          <span id="queueSummary" class="count-pill">0 active</span>
+        </div>
+        <button id="clearQueueBtn" class="button secondary small-button" type="button" hidden>Clear finished</button>
+      </div>
+
+      <div id="queueEmpty" class="empty-card">
+        <p class="empty-title">No downloads in queue yet</p>
+        <p class="muted-text">Paste a YouTube or video URL above and click <strong>Inspect</strong> or <strong>Download</strong>.</p>
+      </div>
+
+      <div id="queueList" class="queue-list"></div>
+    </section>
+
+    <section class="panel-section" aria-label="Downloaded library">
+      <div class="section-heading">
+        <div class="heading-left">
+          <h2>Downloaded files</h2>
+          <span id="filesCount" class="count-pill">0 files</span>
+        </div>
+        <div class="library-controls">
+          <input id="fileFilterInput" class="search-input" type="search" placeholder="Filter downloaded files..." aria-label="Filter downloaded files">
+          <button id="refreshFilesBtn" class="button secondary small-button" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div id="filesEmpty" class="empty-card" hidden>
+        <p class="empty-title">Save folder is empty</p>
+        <p class="muted-text">Completed videos and audio tracks will appear here automatically.</p>
+      </div>
+
+      <div id="filesGrid" class="files-grid"></div>
+    </section>
+  </main>
+
+  <dialog id="settingsDialog" class="modal-dialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm" method="dialog" class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Downloader Settings</h2>
+        <button id="closeSettingsBtn" class="icon-button" type="button" aria-label="Close settings">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-stack">
+          <span>Download Save Folder</span>
+          <input id="settingFolder" type="text" required>
+        </label>
+        <div class="modal-grid">
+          <label class="field-stack">
+            <span>Max Parallel Downloads</span>
+            <select id="settingConcurrency">
+              <option value="1">1 at a time</option>
+              <option value="2">2 at a time</option>
+              <option value="3">3 at a time</option>
+              <option value="4">4 at a time</option>
+            </select>
+          </label>
+          <label class="field-stack">
+            <span>Default Video Format</span>
+            <select id="settingContainer">
+              <option value="mkv">MKV (Best compatibility)</option>
+              <option value="mp4">MP4</option>
+              <option value="webm">WebM</option>
+            </select>
+          </label>
+        </div>
+        <label class="field-stack">
+          <span>Default Quality</span>
+          <select id="settingQuality">
+            <option value="best">Best Available</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="1440">1440p (2K)</option>
+            <option value="1080">1080p (Full HD)</option>
+            <option value="720">720p (HD)</option>
+            <option value="480">480p</option>
+            <option value="360">360p</option>
+          </select>
+        </label>
+        <div id="toolsInfoBox" class="tools-box"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelSettingsBtn" class="button secondary" type="button">Cancel</button>
+        <button class="button primary" type="submit">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="playerDialog" class="modal-dialog player-dialog" aria-labelledby="playerDialogTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="playerDialogTitle" class="truncate">Preview</h2>
+        <button id="closePlayerBtn" class="icon-button" type="button" aria-label="Close preview">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="player-stage">
+        <video id="previewVideo" controls playsinline hidden></video>
+        <audio id="previewAudio" controls hidden></audio>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
