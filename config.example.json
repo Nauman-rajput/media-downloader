@@ -1,5 +1,6 @@
 {
   "downloadFolder": "./Videos",
+  "thumbnailFolder": "",
   "toolsFolder": "./ffmpeg",
   "port": 8020,
   "logRequests": true,

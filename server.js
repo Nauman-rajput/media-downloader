@@ -81,6 +81,7 @@ function parseHost(value) {
 function validateConfig(input = {}) {
   const config = {
     downloadFolder: './Videos',
+    thumbnailFolder: '',
     toolsFolder: './ffmpeg',
     port: 8020,
     logRequests: true,
@@ -486,6 +487,15 @@ function createDownloaderServer(input = {}, options = {}) {
         if (!target) return json(res, 400, { error: 'Invalid file path.' });
         const asAttachment = reqUrl.searchParams.get('download') === '1';
         return await streamDownloadFile(req, res, target, asAttachment);
+      }
+
+      // Serve thumbnail for a downloaded file (from thumbnailFolder or downloadFolder)
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/api/files/thumbnail') {
+        const relPath = reqUrl.searchParams.get('path') || '';
+        const resolver = manager.resolveThumbnailFile || manager.resolveDownloadFile;
+        const target = resolver(relPath);
+        if (!target) return json(res, 400, { error: 'Invalid file path.' });
+        return await streamDownloadFile(req, res, target, false);
       }
 
       // Open download folder or reveal file in OS file manager (localhost only)

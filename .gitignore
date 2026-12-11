@@ -4,6 +4,7 @@ config.linux.json
 download-history.json
 Videos/
 downloads/
+thumbnails/
 ffmpeg/ffmpeg.exe
 ffmpeg/ffprobe.exe
 ffmpeg/ffplay.exe

@@ -583,7 +583,7 @@
         const thumbWrap = document.createElement('div');
         thumbWrap.className = 'file-thumb';
         const img = document.createElement('img');
-        img.src = `/api/files/stream?path=${encodeURIComponent(file.thumbnailPath)}`;
+        img.src = `/api/files/thumbnail?path=${encodeURIComponent(file.thumbnailPath)}`;
         img.alt = '';
         img.loading = 'lazy';
         img.addEventListener('error', () => thumbWrap.remove());
@@ -669,7 +669,7 @@
       els.previewAudio.removeAttribute('src');
       els.previewVideo.hidden = false;
       if (thumbnailPath) {
-        els.previewVideo.poster = `/api/files/stream?path=${encodeURIComponent(thumbnailPath)}`;
+        els.previewVideo.poster = `/api/files/thumbnail?path=${encodeURIComponent(thumbnailPath)}`;
       } else {
         els.previewVideo.removeAttribute('poster');
       }

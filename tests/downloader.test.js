@@ -100,18 +100,25 @@ test('buildYtDlpArgs converts thumbnails to jpg when ffmpeg exists and listDownl
   assert.ok(args.includes('--embed-thumbnail'));
 
   const dlDir = path.join(tmpDir, 'Videos');
+  const thumbDir = path.join(tmpDir, 'PlayerThumbs');
   await fsp.mkdir(dlDir, { recursive: true });
+  await fsp.mkdir(thumbDir, { recursive: true });
+  const argsWithThumbDir = buildYtDlpArgs(job, dlDir, { ytdlp: 'yt-dlp.exe', ffmpeg: fakeFfmpeg, ffprobe: '', jsRuntime: 'node' }, thumbDir);
+  assert.ok(argsWithThumbDir.includes(`thumbnail:${thumbDir}`));
+
   await fsp.writeFile(path.join(dlDir, 'Demo [abc123].mkv'), 'video');
-  await fsp.writeFile(path.join(dlDir, 'Demo [abc123].jpg'), 'thumb');
+  await fsp.writeFile(path.join(thumbDir, 'Demo [abc123].jpg'), 'thumb-from-player-folder');
   const manager = createDownloadManager({
     baseDirectory: tmpDir,
     historyFile: path.join(tmpDir, 'history.json'),
-    getConfig: () => ({ downloadFolder: dlDir }),
+    getConfig: () => ({ downloadFolder: dlDir, thumbnailFolder: thumbDir }),
   });
   const listed = await manager.listDownloadedFiles();
   assert.equal(listed.length, 1);
   assert.equal(listed[0].name, 'Demo [abc123].mkv');
   assert.equal(listed[0].thumbnailPath, 'Demo [abc123].jpg');
+  assert.equal(manager.resolveThumbnailFile('Demo [abc123].jpg'), path.join(thumbDir, 'Demo [abc123].jpg'));
+  assert.equal(manager.resolveThumbnailFile('../secret.jpg'), null);
 });
 
 test('parseYtDlpLine parses progress, merger, audio extraction, final file, and errors', () => {

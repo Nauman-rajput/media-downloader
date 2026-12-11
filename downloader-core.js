@@ -255,7 +255,7 @@ function buildFormatSelector(job) {
   return `bv*[height<=${height}]+ba/b[height<=${height}]/b`;
 }
 
-function buildYtDlpArgs(job, targetFolder, tools) {
+function buildYtDlpArgs(job, targetFolder, tools, thumbFolder = '') {
   const args = [
     '--ignore-config',
     '--newline',
@@ -308,6 +308,9 @@ function buildYtDlpArgs(job, targetFolder, tools) {
   }
 
   args.push('-P', targetFolder);
+  if (job.saveThumbnail !== false && thumbFolder && path.resolve(thumbFolder) !== path.resolve(targetFolder)) {
+    args.push('-P', `thumbnail:${thumbFolder}`);
+  }
 
   if (job.customFilename && !job.playlist) {
     args.push('-o', `${job.customFilename}.%(ext)s`);
@@ -641,6 +644,14 @@ function createDownloadManager(options = {}) {
     return path.resolve(baseDirectory, cfg.downloadFolder || './Videos');
   }
 
+  function getThumbnailRoot() {
+    const cfg = getConfig();
+    if (cfg.thumbnailFolder && typeof cfg.thumbnailFolder === 'string') {
+      return path.resolve(baseDirectory, cfg.thumbnailFolder);
+    }
+    return getDownloadRoot();
+  }
+
   async function inspect(rawUrl, opts = {}) {
     const parsed = await assertSafeDownloadUrl(rawUrl, options);
     const cfg = getConfig();
@@ -750,10 +761,16 @@ function createDownloadManager(options = {}) {
     const cfg = getConfig();
     const tools = resolveTools(cfg, baseDirectory);
     const root = getDownloadRoot();
+    const thumbRoot = getThumbnailRoot();
     let targetDir;
+    let thumbDir;
     try {
       targetDir = resolveTargetFolder(root, job.subfolder);
       await fsp.mkdir(targetDir, { recursive: true });
+      thumbDir = resolveTargetFolder(thumbRoot, job.subfolder);
+      if (job.saveThumbnail !== false) {
+        await fsp.mkdir(thumbDir, { recursive: true });
+      }
     } catch (error) {
       job.status = 'failed';
       job.phase = 'Failed';
@@ -772,7 +789,7 @@ function createDownloadManager(options = {}) {
     appendLog(job, `Starting download into ${targetDir}`);
     emitJob(job);
 
-    const args = buildYtDlpArgs(job, targetDir, tools);
+    const args = buildYtDlpArgs(job, targetDir, tools, thumbDir);
     const child = spawn(tools.ytdlp, args, {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -989,8 +1006,41 @@ function createDownloadManager(options = {}) {
 
   async function listDownloadedFiles(limit = 60) {
     const root = getDownloadRoot();
+    const thumbRoot = getThumbnailRoot();
     const files = [];
     const thumbsByStem = new Map();
+
+    function relativeStemKey(baseRoot, fullPath) {
+      const rel = path.relative(baseRoot, fullPath);
+      const parsed = path.parse(rel);
+      return path.join(parsed.dir, parsed.name).split(path.sep).join('/').toLowerCase();
+    }
+
+    async function walkThumbs(dir, depth) {
+      if (depth > 3) return;
+      let entries;
+      try { entries = await fsp.readdir(dir, { withFileTypes: true }); }
+      catch { return; }
+      for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          await walkThumbs(full, depth + 1);
+        } else if (entry.isFile()) {
+          const ext = path.extname(entry.name).toLowerCase();
+          const thumbRank = THUMB_EXT_ORDER.indexOf(ext);
+          if (thumbRank !== -1) {
+            const stemKey = relativeStemKey(thumbRoot, full);
+            const prev = thumbsByStem.get(stemKey);
+            if (!prev || thumbRank < prev.rank) {
+              const rel = path.relative(thumbRoot, full).split(path.sep).join('/');
+              thumbsByStem.set(stemKey, { rank: thumbRank, relativePath: rel, fromThumbRoot: true });
+            }
+          }
+        }
+      }
+    }
+
     async function walk(dir, depth) {
       if (depth > 3) return;
       let entries;
@@ -1008,11 +1058,11 @@ function createDownloadManager(options = {}) {
           const ext = path.extname(entry.name).toLowerCase();
           const thumbRank = THUMB_EXT_ORDER.indexOf(ext);
           if (thumbRank !== -1) {
-            const stemKey = path.join(dir, path.basename(entry.name, path.extname(entry.name))).toLowerCase();
+            const stemKey = relativeStemKey(root, full);
             const prev = thumbsByStem.get(stemKey);
-            if (!prev || thumbRank < prev.rank) {
+            if (!prev || (!prev.fromThumbRoot && thumbRank < prev.rank)) {
               const rel = path.relative(root, full).split(path.sep).join('/');
-              thumbsByStem.set(stemKey, { rank: thumbRank, relativePath: rel });
+              thumbsByStem.set(stemKey, { rank: thumbRank, relativePath: rel, fromThumbRoot: false });
             }
             continue;
           }
@@ -1020,19 +1070,21 @@ function createDownloadManager(options = {}) {
             try {
               const stat = await fsp.stat(full);
               const rel = path.relative(root, full).split(path.sep).join('/');
-              const stemKey = path.join(dir, path.basename(entry.name, path.extname(entry.name))).toLowerCase();
               files.push({
                 name: entry.name,
                 relativePath: rel,
                 size: stat.size,
                 mtimeMs: stat.mtimeMs,
                 ext: ext.slice(1),
-                _stemKey: stemKey,
+                _stemKey: relativeStemKey(root, full),
               });
             } catch {}
           }
         }
       }
+    }
+    if (thumbRoot !== root) {
+      await walkThumbs(thumbRoot, 0);
     }
     await walk(root, 0);
     files.sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -1042,14 +1094,23 @@ function createDownloadManager(options = {}) {
     });
   }
 
-  function resolveDownloadFile(relativePath) {
-    const root = getDownloadRoot();
+  function resolveInside(baseDir, relativePath) {
     const cleaned = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
     if (!cleaned || cleaned.includes('\0')) return null;
-    const candidate = path.resolve(root, cleaned);
-    const rel = path.relative(root, candidate);
+    const candidate = path.resolve(baseDir, cleaned);
+    const rel = path.relative(baseDir, candidate);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
     return candidate;
+  }
+
+  function resolveDownloadFile(relativePath) {
+    return resolveInside(getDownloadRoot(), relativePath);
+  }
+
+  function resolveThumbnailFile(relativePath) {
+    const thumbCandidate = resolveInside(getThumbnailRoot(), relativePath);
+    if (thumbCandidate && fs.existsSync(thumbCandidate)) return thumbCandidate;
+    return resolveInside(getDownloadRoot(), relativePath);
   }
 
   function closeAll() {
@@ -1073,7 +1134,9 @@ function createDownloadManager(options = {}) {
     getJob: id => (jobs.has(id) ? serializeJob(jobs.get(id)) : null),
     listDownloadedFiles,
     resolveDownloadFile,
+    resolveThumbnailFile,
     getDownloadRoot,
+    getThumbnailRoot,
     closeAll,
   };
 }
